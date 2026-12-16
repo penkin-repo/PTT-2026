@@ -34,14 +34,14 @@ MSYS_NO_PATHCONV=1 /c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe \
 
 - `Program.Main`: calls `SetProcessDPIAware()`, parses optional PDF CLI arguments, launches `MainForm`.
 - `MainForm`: WinForms UI (ICC selector, `TopMost` toggle button, symmetric crop `Ш × В` in mm with auto-select on focus/Tab, split-pages / overprint / Rich Black checkboxes, Drag & Drop panel, log).
-- `QueryPageSizes`: queries PDF TrimBox dimensions in points via Ghostscript `nullpage`.
+- `QueryPageSizes`: queries PDF MediaBox dimensions in points via Ghostscript `nullpage` (full page including bleed; do **not** add `-dUseTrimBox` — it silently discards bleed).
 - `DetectNativeDpi`: probes page 1 via `-dPDFDEBUG` on `nullpage` to detect embedded image DPI and vector/text operators. Enforces a `300 DPI` floor for vector/hybrid PDFs; preserves native DPI (`72..1200`) for pure raster PDFs.
 - `BuildRenderArgs`: invokes `gswin64c.exe` (`-sDEVICE=tiff32nc`, LZW, ICC, centered crop).
 - `TiffColorProcessor`, `VerticalMorphFilter`, `RichBlackBitmapSource`: band-by-band WIC (`TiffBitmapDecoder` / `TiffBitmapEncoder`) preflight and optional safe Rich Black enhancement.
 
 ## Critical Gotchas (Do Not Regress)
 
-1. **Ghostscript 10 cropping:** use `-dDEVICEWIDTHPOINTS` + `-dDEVICEHEIGHTPOINTS` + `-dFIXEDMEDIA` with `<</Install { -trimX -trimY translate }>> setpagedevice`. Do **not** use `PageOffset` (breaks Y-axis alignment in GS 10 `pdfi`).
+1. **Ghostscript 10 cropping:** use `-dDEVICEWIDTHPOINTS` + `-dDEVICEHEIGHTPOINTS` + `-dFIXEDMEDIA` with `<</Install { -trimX -trimY translate }>> setpagedevice`. Do **not** use `PageOffset` (breaks Y-axis alignment in GS 10 `pdfi`). Do **not** pass `-dUseTrimBox` to Ghostscript: print PDFs often have `TrimBox` smaller than `MediaBox` (bleed baked into the page), and `-dUseTrimBox` silently clips the bleed even when the user requests the full `MediaBox` size.
 2. **Ghostscript 10 overprint:** use `-dOverprint=/simulate` (or `/disable`). `-dSimulateOverprint=true` was removed in GS 10.
 3. **Ghostscript CMYK passthrough:** always pass `-sDefaultCMYKProfile="<icc>"` together with `-sOutputICCProfile="<icc>"`. Without `-sDefaultCMYKProfile`, untagged `DeviceCMYK` (including pure `0/0/0/100` black text) gets converted through GS's internal default CMYK profile into 4-color black and drifts from Photoshop.
 4. **WinForms + WPF DPI shrinking bug:** first access to `PresentationCore.dll` switches a DPI-unaware process to DPI-aware mid-flight, shrinking an already-open WinForms window on >100% displays. Keep `SetProcessDPIAware()` before `Application.Run` and `AutoScaleDimensions = new SizeF(96F, 96F); AutoScaleMode = AutoScaleMode.Dpi;` in `MainForm.BuildUi()`.

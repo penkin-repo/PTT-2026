@@ -903,7 +903,7 @@ namespace PdfToCmykTiff
         private List<PageSizePt> QueryPageSizes(string inputPdf, CancellationToken token)
         {
             string args =
-                "-q -dSAFER -dBATCH -dNOPAUSE -dUseTrimBox -sDEVICE=nullpage " +
+                "-q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=nullpage " +
                 "-c \"<</EndPage { exch pop 0 eq dup { currentpagedevice /PageSize get aload pop (PAGESIZE:) print exch =only (,) print = } if }>> setpagedevice\" " +
                 "-f \"" + inputPdf + "\"";
 
@@ -936,7 +936,7 @@ namespace PdfToCmykTiff
         {
             // Probe page 1 with -dPDFDEBUG on nullpage to inspect embedded image dimensions, placement CTM, and vector content.
             string args =
-                "-q -dSAFER -dBATCH -dNOPAUSE -dUseTrimBox -dFirstPage=1 -dLastPage=1 " +
+                "-q -dSAFER -dBATCH -dNOPAUSE -dFirstPage=1 -dLastPage=1 " +
                 "-sDEVICE=nullpage -dPDFDEBUG -f \"" + inputPdf + "\"";
 
             List<string> lines = RunGhostscriptStderrProbe(args, token, 150000, 6000);
@@ -1258,7 +1258,7 @@ namespace PdfToCmykTiff
         {
             int threads = Math.Max(1, Math.Min(8, Environment.ProcessorCount));
             StringBuilder sb = new StringBuilder();
-            sb.Append("-q -dSAFER -dBATCH -dNOPAUSE -dUseTrimBox ");
+            sb.Append("-q -dSAFER -dBATCH -dNOPAUSE ");
             sb.Append("-sDEVICE=tiff32nc ");
             sb.AppendFormat(CultureInfo.InvariantCulture, "-r{0} ", dpi);
             sb.Append("-sCompression=lzw -dMaxStripSize=262144 ");
